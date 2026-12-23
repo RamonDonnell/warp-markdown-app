@@ -66,6 +66,43 @@ describe("ReviewCommentPopover", () => {
 		expect(document.querySelector("[data-review-comment-popover]")).toBeNull();
 	});
 
+	// Reply metadata is written by reviewer agents, so timestamps arrive as
+	// free text; an unparseable one must not take down the thread render.
+	it("opens a thread whose agent reply has an unparseable timestamp", async () => {
+		const editor = new Editor({
+			element: document.createElement("div"),
+			extensions: [StarterKit, ReviewMarkExtension],
+			content: markdownToTiptapDoc(
+				'{==Record the demo video==}{>>Can this slip a day? The script still needs a pass.<<}{#c1}<!-- marky-review:{"v":1,"replies":[{"id":"r1","body":"Moved it to Thursday so the script gets another pass.","author":"agent","createdAt":"2026-12-01T10:00:00.000Z"},{"id":"r2","body":"And pushed the forum post back with it.","author":"agent","createdAt":"yesterday"}],"resolved":false}-->',
+			),
+		});
+		editors.push(editor);
+
+		const viewport = document.createElement("div");
+		viewport.append(editor.view.dom);
+		document.body.append(viewport);
+		renderPopover(editor, viewport);
+
+		const mark = editor.view.dom.querySelector(
+			'[data-review-type="reviewComment"]',
+		);
+		await act(async () => {
+			mark?.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+		});
+
+		const popover = document.querySelector("[data-review-comment-popover]");
+		expect(popover).not.toBeNull();
+		expect(popover?.textContent).toContain(
+			"Moved it to Thursday so the script gets another pass.",
+		);
+		// The unparseable timestamp renders no time element; the valid one still does.
+		const times = popover?.querySelectorAll("time");
+		expect(times).toHaveLength(1);
+		expect(times?.[0]?.getAttribute("datetime")).toBe(
+			"2026-12-01T10:00:00.000Z",
+		);
+	});
+
 	it("closes when a pointer starts outside the comment thread", async () => {
 		const editor = new Editor({
 			element: document.createElement("div"),

@@ -50,6 +50,18 @@ describe("code block editor extension", () => {
 		});
 	});
 
+	it("inserts two spaces for Tab inside YAML code blocks", () => {
+		const editor = createCodeBlockEditor("key: value", undefined, "yaml");
+
+		expect(editor.commands.keyboardShortcut("Tab")).toBe(true);
+
+		expect(editor.getJSON().content?.[0]).toMatchObject({
+			type: "codeBlock",
+			attrs: { language: "yaml" },
+			content: [{ type: "text", text: "key: value  " }],
+		});
+	});
+
 	it("uses four-space indents for Python code blocks", () => {
 		const editor = createCodeBlockEditor("print('ok')", undefined, "python");
 
